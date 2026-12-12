@@ -1,0 +1,37 @@
+[
+ {
+  "cohort": "2026-08",
+  "label": "August 2026",
+  "start_date": "2026-08-10",
+  "as_of": "2026-12-11",
+  "program_weeks": 6
+ },
+ {
+  "cohort": "2026-09",
+  "label": "September 2026",
+  "start_date": "2026-09-14",
+  "as_of": "2026-12-11",
+  "program_weeks": 6
+ },
+ {
+  "cohort": "2026-10",
+  "label": "October 2026",
+  "start_date": "2026-10-12",
+  "as_of": "2026-12-11",
+  "program_weeks": 6
+ },
+ {
+  "cohort": "2026-11",
+  "label": "November 2026",
+  "start_date": "2026-11-09",
+  "as_of": "2026-12-11",
+  "program_weeks": 6
+ },
+ {
+  "cohort": "2026-12",
+  "label": "December 2026",
+  "start_date": "2026-12-14",
+  "as_of": "2026-12-11",
+  "program_weeks": 6
+ }
+]

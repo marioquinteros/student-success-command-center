@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Student Success Command Center (mock-up)</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+</head>
+<body>
+<div class="scc">
+
+<header>
+  <p class="scc-eyebrow">Admin · Reporting · Student Success Command Center</p>
+  <div class="scc-mock" role="note"><span class="tag">MOCK-UP</span><span><b>Sample data, not real students.</b> This is a design mock-up. November week 5 totals mirror your current admin report (156 enrolled, 82 marked an objective, 133 with no active days this week); every other number is invented to show how the page works. Each panel says what data the live product must send.</span></div>
+  <h1 id="title">The cohort, week by week</h1>
+  <p class="scc-asof">Sample data as of <span data-draw="asof" data-source="cohort_summary" data-field="as_of" data-row="0">—</span> · one week = Monday to Friday</p>
+  <div class="scc-controls">
+    <label>Cohort <select class="dash-select scc-host" id="cohort-select" data-draw="cohort_sel" data-source="cohort_summary" data-field="label" aria-label="Cohort"></select></label>
+    <div class="scc-tabs" role="group" aria-label="Week">
+      <button type="button" class="scc-btn" data-wk="1">Week 1</button>
+      <button type="button" class="scc-btn" data-wk="2">Week 2</button>
+      <button type="button" class="scc-btn" data-wk="3">Week 3</button>
+      <button type="button" class="scc-btn" data-wk="4">Week 4</button>
+      <button type="button" class="scc-btn" data-wk="5">Week 5</button>
+      <button type="button" class="scc-btn" data-wk="6">Week 6</button>
+    </div>
+  </div>
+  <div class="scc-viewtabs" role="group" aria-label="Report sections">
+    <button type="button" class="scc-btn" data-view="exec">Executive summary</button>
+    <button type="button" class="scc-btn" data-view="money">Money</button>
+    <button type="button" class="scc-btn" data-view="channels">Channels and partners</button>
+    <button type="button" class="scc-btn" data-view="cohort">Cohort performance</button>
+    <button type="button" class="scc-btn" data-view="warning">Early warning</button>
+    <button type="button" class="scc-btn" data-view="journey">Student journey and outreach</button>
+    <button type="button" class="scc-btn" data-view="product">Product feedback</button>
+  </div>
+</header>
+
+
+<div class="scc-view" data-pane="exec">
+<section class="scc-exec" id="exec" aria-label="Executive summary">
+  <div class="scc-exec-head">
+    <h2>Executive summary: <span data-draw="x_label" data-source="kpis" data-field="label" data-row="0">—</span>, week <span data-draw="x_week" data-source="kpis" data-field="week" data-row="0">—</span></h2>
+    <p class="scc-exec-sub">A plain-English read of the cohort and week selected above. It changes when you change them.</p>
+  </div>
+  <p class="scc-verdict" id="verdict" data-draw="x_verdict" data-source="exec_summary"></p>
+  <div class="scc-exec-cols">
+    <div class="scc-exec-col is-good"><h3>What is going well</h3><ul data-draw="x_good" data-source="exec_summary"></ul></div>
+    <div class="scc-exec-col is-improve"><h3>What can improve</h3><ul data-draw="x_improve" data-source="exec_summary"></ul></div>
+    <div class="scc-exec-col is-wrong"><h3>What is going wrong</h3><ul data-draw="x_wrong" data-source="exec_summary"></ul></div>
+  </div>
+  <p class="scc-note">Mock-up: written automatically from the sample data on this page. With the live feed it would read the real numbers.</p>
+</section>
+
+<section class="scc-kpis" aria-label="Headline numbers">
+  <div class="scc-kpi" id="kpi-registered"><div class="l">Registered</div><div class="n"><span data-draw="k_reg" data-source="kpis" data-field="registered" data-row="0">—</span></div><div class="s"><span data-draw="k_noshow" data-source="kpis" data-field="no_show" data-row="0">—</span> never attended day one</div></div>
+  <div class="scc-kpi" id="kpi-started"><div class="l">Started (attended day one)</div><div class="n"><span data-draw="k_started" data-source="kpis" data-field="started" data-row="0">—</span></div><div class="s"><span data-draw="k_start_rate" data-source="kpis" data-field="start_rate" data-row="0">—</span> of registered</div></div>
+  <div class="scc-kpi k-bad" id="kpi-nomark"><div class="l">No mark yet</div><div class="n"><span data-draw="k_nomark" data-source="kpis" data-field="no_mark" data-row="0">—</span></div><div class="s"><span data-draw="k_nomark_pct" data-source="kpis" data-field="no_mark_pct" data-row="0">—</span> of starters never marked an objective</div></div>
+  <div class="scc-kpi" id="kpi-week"><div class="l">Active in week <span data-draw="k_week" data-source="kpis" data-field="week" data-row="0">—</span></div><div class="n"><span data-draw="k_week_active" data-source="kpis" data-field="week_active" data-row="0">—</span></div><div class="s"><span data-draw="k_week_pct" data-source="kpis" data-field="week_pct" data-row="0">—</span> of starters · <span data-draw="k_delta" data-source="kpis" data-field="delta_pts" data-row="0">—</span> pts vs previous cohort</div></div>
+  <div class="scc-kpi k-warn" id="kpi-outreach"><div class="l">Need outreach now</div><div class="n"><span data-draw="k_outreach" data-source="kpis" data-field="needs_outreach" data-row="0">—</span></div><div class="s">quiet 3 to 20 days, still recoverable</div></div>
+  <div class="scc-kpi k-drop" id="kpi-dropped"><div class="l">Dropped</div><div class="n"><span data-draw="k_dropped" data-source="kpis" data-field="dropped" data-row="0">—</span></div><div class="s">no activity for 21+ days · <span data-draw="k_completed" data-source="kpis" data-field="completed" data-row="0">—</span> completed</div></div>
+</section>
+
+
+</div>
+<div class="scc-view" data-pane="money" hidden>
+<section class="scc-card" id="money-card">
+  <div class="scc-head-row">
+    <div><h2>Money: what we keep and what we refund</h2>
+    <p class="sub">Refund policy used here: never started means a 100% refund. Started means we charge for the weeks the learner was active, one sixth of tuition per week, and refund the rest. Finishing means full tuition. Tuition is assumed paid up front. The tuition amounts are sample figures.</p></div>
+    <div class="scc-minw">
+      <span class="scc-note" style="margin:0 0 4px;display:block">Started but never marked an objective:</span>
+      <div class="scc-seg-ctl" role="group" aria-label="Weeks charged when a learner started but never marked an objective">
+        <button type="button" class="scc-btn" data-minw="1">Charge 1 week</button>
+        <button type="button" class="scc-btn" data-minw="0">Full refund</button>
+      </div>
+    </div>
+  </div>
+  <p class="scc-src"><b>Data source needed:</b> billing or payments system · amount paid per learner, payment date, refunds already issued, plus the activity events above to know how many weeks each learner attended</p>
+  <div class="scc-kpis">
+    <div class="scc-kpi"><div class="l">Paid in</div><div class="n"><span data-draw="m_paid" data-source="money_kpis" data-field="collected" data-row="0">—</span></div><div class="s"><span data-draw="m_learners" data-source="money_kpis" data-field="learners" data-row="0">—</span> learners · about <span data-draw="m_avg" data-source="money_kpis" data-field="avg_paid" data-row="0">—</span> each</div></div>
+    <div class="scc-kpi"><div class="l">Kept</div><div class="n" style="color:var(--s-completed)"><span data-draw="m_kept" data-source="money_kpis" data-field="kept" data-row="0">—</span></div><div class="s"><span data-draw="m_kept_pct" data-source="money_kpis" data-field="kept_pct" data-row="0">—</span> of paid in, earned so far</div></div>
+    <div class="scc-kpi k-drop"><div class="l">Refunded</div><div class="n"><span data-draw="m_refunded" data-source="money_kpis" data-field="refunded" data-row="0">—</span></div><div class="s"><span data-draw="m_refunded_pct" data-source="money_kpis" data-field="refunded_pct" data-row="0">—</span> of paid in, lost to no-shows and drop-offs</div></div>
+    <div class="scc-kpi"><div class="l">Still to earn</div><div class="n" style="color:var(--c-count)"><span data-draw="m_open" data-source="money_kpis" data-field="open_unearned" data-row="0">—</span></div><div class="s">from learners still in the program, kept only if they stay</div></div>
+    <div class="scc-kpi k-warn"><div class="l">At risk of refund</div><div class="n"><span data-draw="m_atrisk" data-source="money_kpis" data-field="at_risk" data-row="0">—</span></div><div class="s">tuition of learners already quiet 3 to 20 days</div></div>
+  </div>
+  <div class="scc-host" style="margin-top:var(--cds-gap-md)" id="money-bar" data-draw="money_bar" data-source="money_kpis"></div>
+  <div class="scc-grid" style="margin-top:var(--cds-gap-md)">
+    <div class="scc-scroll">
+      <h3 class="scc-h3">By what happened to the learner</h3>
+      <table class="mom" data-source="money_rows" data-row-key="key">
+        <thead><tr><th data-field="label">Outcome</th><th data-field="learners">Learners</th><th data-field="paid">Paid in</th><th data-field="weeks_charged">Weeks charged</th><th data-field="kept">Kept</th><th data-field="refunded">Refunded</th><th data-field="open">Still to earn</th></tr></thead>
+        <tbody data-draw="money_body"></tbody>
+      </table>
+    </div>
+    <div class="scc-scroll">
+      <h3 class="scc-h3">Every cohort, side by side</h3>
+      <table class="mom" data-source="money_cohorts" data-row-key="cohort">
+        <thead><tr><th data-field="label">Cohort</th><th data-field="collected">Paid in</th><th data-field="kept">Kept</th><th data-field="refunded">Refunded</th><th data-field="open_unearned">Still to earn</th><th data-field="kept_pct">Kept %</th></tr></thead>
+        <tbody data-draw="moneyc_body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</div>
+<div class="scc-view" data-pane="channels" hidden>
+<section class="scc-card" id="source-card">
+  <div class="scc-head-row">
+    <div><h2>Performance by channel and partner</h2>
+    <p class="sub">How each book of business is doing: where learners came from, and which sponsors or partners need a call. Click a row to list those learners below.</p></div>
+    <div class="scc-seg-ctl" role="group" aria-label="Scope">
+      <button type="button" class="scc-btn" data-scope="cohort">This cohort</button>
+      <button type="button" class="scc-btn" data-scope="all">All cohorts</button>
+    </div>
+  </div>
+  <p class="scc-src"><b>Data source needed:</b> enrollment or CRM system · a channel on every learner (self-pay, nonprofit-sponsored, employer-sponsored, other referral) and the sponsor or partner name, set at registration</p>
+  <p class="scc-heatkey"><span><i style="background:var(--s-active)"></i>active 45%+ healthy</span><span><i style="background:var(--s-slipping)"></i>25 to 44% watch</span><span><i style="background:var(--s-critical)"></i>under 25% act</span><span>Active is for the week picked at the top.</span></p>
+  <h3 class="scc-h3">By channel, best first</h3>
+  <div class="scc-scroll">
+  <table class="mom" data-source="sources" data-row-key="key">
+    <thead><tr><th data-field="label">Channel</th><th data-field="learners">Learners</th><th data-field="started">Started</th><th data-field="start_rate">Start rate</th><th data-field="no_mark_pct">Never marked</th><th data-field="wk_active_pct">Active in week</th><th data-field="finished_pct">Finished</th><th data-field="dropped">Dropped</th><th data-field="needs_outreach">Need outreach</th><th data-field="paid_in">Paid in</th><th data-field="kept_pct">Kept %</th><th data-field="at_risk">At risk $</th><th data-field="refunded">Refunded</th></tr></thead>
+    <tbody data-draw="channels_body"></tbody>
+  </table>
+  </div>
+  <h3 class="scc-h3" style="margin-top:var(--cds-gap-lg)">By sponsor or partner, weakest first: who to call</h3>
+  <div class="scc-scroll" style="max-height:420px;overflow:auto">
+  <table class="mom" data-source="sources" data-row-key="key">
+    <thead><tr><th data-field="label">Partner</th><th data-field="channel">Channel</th><th data-field="learners">Learners</th><th data-field="started">Started</th><th data-field="wk_active_pct">Active in week</th><th data-field="no_mark_pct">Never marked</th><th data-field="dropped">Dropped</th><th data-field="needs_outreach">Need outreach</th><th data-field="at_risk">At risk $</th><th data-field="refunded">Refunded</th></tr></thead>
+    <tbody data-draw="partners_body"></tbody>
+  </table>
+  </div>
+</section>
+
+</div>
+<div class="scc-view" data-pane="cohort" hidden>
+<div class="scc-grid">
+  <section class="scc-card" id="funnel-card">
+    <h2>Registered to finished: the funnel</h2>
+    <p class="sub">Read it top to bottom. Each step shows how many learners remain and how many were lost since the step before.</p>
+    <p class="scc-src"><b>Data source needed:</b> product event feed · registration_created, day_one_attended, objective_marked, quiz_attempted</p>
+    <div class="scc-host" id="funnel" data-draw="funnel" data-source="funnel"></div>
+  </section>
+  <section class="scc-card" id="dropoff-card">
+    <h2>When they drop off</h2>
+    <p class="sub">Where each lost learner last showed up. Red is gone (21+ days quiet). Amber is still recoverable. Click a row to see those learners below.</p>
+    <p class="scc-src"><b>Data source needed:</b> product event feed · timestamp of each learner's last objective_marked or quiz_attempted</p>
+    <p class="scc-legend"><span><i style="background:var(--s-dropped)"></i>Gone</span><span><i style="background:var(--s-atrisk)"></i>Recoverable now</span></p>
+    <div class="scc-host" id="dropoff" data-draw="dropoff" data-source="dropoff"></div>
+  </section>
+</div>
+
+<section class="scc-card" id="mom-card">
+  <div class="scc-head-row">
+    <div><h2>Month over month: every cohort, week 1 to week 6</h2>
+    <p class="sub">Share of starters active in each week. Dashed cells are a week still in progress. Click a cohort to open it above.</p></div>
+    <div class="scc-seg-ctl" role="group" aria-label="Show">
+      <button type="button" class="scc-btn" data-unit="pct">% of starters</button>
+      <button type="button" class="scc-btn" data-unit="n">Learners</button>
+    </div>
+  </div>
+  <p class="scc-src"><b>Data source needed:</b> product event feed · cohort_id on registration_created, plus weekly objective_marked and quiz_attempted counts</p>
+  <p class="scc-heatkey" id="heatkey"><span><i style="background:var(--s-active)"></i>45%+ healthy</span><span><i style="background:var(--s-slipping)"></i>25 to 44% watch</span><span><i style="background:var(--s-critical)"></i>under 25% act</span></p>
+  <div class="scc-scroll">
+  <table class="mom" id="mom-pct" data-source="cohort_summary" data-row-key="cohort">
+    <thead><tr><th data-field="label">Cohort</th><th data-field="registered">Registered</th><th data-field="start_rate">Started</th><th data-field="p1">Wk 1</th><th data-field="p2">Wk 2</th><th data-field="p3">Wk 3</th><th data-field="p4">Wk 4</th><th data-field="p5">Wk 5</th><th data-field="p6">Wk 6</th><th data-field="completion_rate">Finished</th><th data-field="dropped">Dropped</th></tr></thead>
+    <tbody data-draw="mom_pct_body"></tbody>
+  </table>
+  <table class="mom" id="mom-n" data-source="cohort_summary" data-row-key="cohort" hidden>
+    <thead><tr><th data-field="label">Cohort</th><th data-field="registered">Registered</th><th data-field="started">Started</th><th data-field="a1">Wk 1</th><th data-field="a2">Wk 2</th><th data-field="a3">Wk 3</th><th data-field="a4">Wk 4</th><th data-field="a5">Wk 5</th><th data-field="a6">Wk 6</th><th data-field="completed">Finished</th><th data-field="dropped">Dropped</th></tr></thead>
+    <tbody data-draw="mom_n_body"></tbody>
+  </table>
+  </div>
+</section>
+
+<div class="scc-grid">
+  <section class="scc-card" id="curves-card">
+    <h2>Retention curves</h2>
+    <p class="sub">The same data as a line per cohort: share of starters still active each week. A curve that sits lower than the cohorts before it is your early warning.</p>
+    <p class="scc-src"><b>Data source needed:</b> same weekly activity counts as the table above</p>
+    <div class="scc-host" id="curves" data-draw="curves" data-source="cohort_summary"></div>
+  </section>
+  <section class="scc-card" id="reasons-card">
+    <h2>Why they are leaving</h2>
+    <p class="sub">Likely reasons worked out from what each learner did and did not do. Click a reason to list the learners. Hearing it from the learner is better: see the note below.</p>
+    <p class="scc-src"><b>Data source needed:</b> inferred from product events today · best signal is a new outreach_logged event with the learner's own reason</p>
+    <p class="scc-legend"><span><i style="background:var(--s-dropped)"></i>Gone</span><span><i style="background:var(--s-atrisk)"></i>Recoverable now</span><span><i style="background:var(--s-never)"></i>Never attended day one</span></p>
+    <div class="scc-host" id="reasons" data-draw="reasons" data-source="reasons"></div>
+    <p class="scc-note">Reasons are inferences, not what learners said. Have whoever reaches out log the learner's own words, and this panel can show both side by side.</p>
+  </section>
+</div>
+
+
+<section class="scc-card" id="breakdown-card">
+  <div class="scc-head-row">
+    <div><h2>By class and AI level, week <span data-draw="b_week" data-source="kpis" data-field="week" data-row="0">—</span></h2>
+    <p class="sub">Solid green is active this week; pale is enrolled but quiet. Click a row to list its learners. Flagged red: learners with no class picked.</p></div>
+    <div class="scc-seg-ctl" role="group" aria-label="Break down by">
+      <button type="button" class="scc-btn" data-dim="class">By class</button>
+      <button type="button" class="scc-btn" data-dim="level">By AI level</button>
+    </div>
+  </div>
+  <p class="scc-src"><b>Data source needed:</b> product event feed · class_selected (slot and AI level: fresh, familiar or fluent), plus the weekly activity events</p>
+  <div class="scc-host" id="breakdown" data-draw="breakdown" data-source="breakdown"></div>
+</section>
+
+<div class="scc-grid">
+  <section class="scc-card" id="daily-card">
+    <h2>Learners active each day, week <span data-draw="d_week" data-source="kpis" data-field="week" data-row="0">—</span></h2>
+    <p class="sub">A day counts as active when the learner marked an objective or sat a quiz.</p>
+    <p class="scc-src"><b>Data source needed:</b> objective_marked and quiz_attempted dates</p>
+    <div class="scc-host" id="daily" data-draw="daily" data-source="daily"></div>
+  </section>
+  <section class="scc-card" id="days-card">
+    <h2>Days active in week <span data-draw="dd_week" data-source="kpis" data-field="week" data-row="0">—</span></h2>
+    <p class="sub">How many starters were active on that many days.</p>
+    <p class="scc-src"><b>Data source needed:</b> same dates as the daily view</p>
+    <div class="scc-host" id="days" data-draw="days" data-source="days_dist"></div>
+  </section>
+</div>
+
+</div>
+<div class="scc-view" data-pane="warning" hidden>
+<section class="scc-card" id="tiers-card">
+  <h2>Early warning: who needs you</h2>
+  <p class="sub">Every started learner sorted by how long they have been quiet. Slipping is 3 to 6 days, at risk 7 to 13, critical 14 to 20, dropped 21 or more. Click a status to list those learners.</p>
+  <p class="scc-src"><b>Data source needed:</b> product event feed · last-activity timestamp per learner, plus name, email and phone so the list can be used</p>
+  <div class="scc-host" id="tiers" data-draw="tiers" data-source="tiers kpis"></div>
+</section>
+
+<section class="scc-card" id="learners-card">
+  <h2>Learner drill-down</h2>
+  <p class="sub">The list behind any number on this page. Pick a status, or click a bar, reason or class above to narrow it. IDs are sample; the live feed should show names and contact details. Refund is the part of tuition returned, or that would be returned if the learner leaves now.</p>
+  <div class="scc-chips" role="group" aria-label="Status filter">
+    <button type="button" class="scc-chip" data-tier="action">Needs outreach</button>
+    <button type="button" class="scc-chip" data-tier="Slipping">Slipping</button>
+    <button type="button" class="scc-chip" data-tier="At risk">At risk</button>
+    <button type="button" class="scc-chip" data-tier="Critical">Critical</button>
+    <button type="button" class="scc-chip" data-tier="Dropped">Dropped</button>
+    <button type="button" class="scc-chip" data-tier="lost">All lost</button>
+    <button type="button" class="scc-chip" data-tier="all">Everyone</button>
+  </div>
+  <div class="scc-filters" data-draw="activefilters"></div>
+  <p class="scc-note" style="margin:0 0 8px">Showing <b data-draw="d_shown" data-source="drill_meta" data-field="shown" data-row="0">—</b> of <b data-draw="d_total" data-source="drill_meta" data-field="total" data-row="0">—</b> matching learners, most urgent first.</p>
+  <div class="scc-table-wrap">
+  <table class="scc-table" data-source="learners_view" data-row-key="id">
+    <thead><tr><th data-field="id">Learner</th><th data-field="cohort">Cohort</th><th data-field="source">Channel and partner</th><th data-field="class_label">Class</th><th data-field="tier">Status</th><th data-field="days_inactive">Days quiet</th><th data-field="last_active">Last active</th><th data-field="last_wk">Last wk</th><th data-field="objectives_marked">Objectives</th><th data-field="quizzes_passed">Quizzes passed</th><th data-field="tuition">Paid</th><th data-field="unearned">Refund</th><th data-field="likely_reason">Likely reason</th><th data-field="action">Suggested action</th></tr></thead>
+    <tbody data-draw="learners_body"></tbody>
+  </table>
+  </div>
+</section>
+
+</div>
+<div class="scc-view" data-pane="journey" hidden>
+<section class="scc-card" id="journey-card">
+  <h2>Student journey: who to reach out to, and when</h2>
+  <p class="sub">Each row is one learner, read left to right from registration through week 6. The number in a week is the days that learner was active (0 to 5). Red or empty means nothing happened. The last columns say what to do next and where to write.</p>
+  <p class="scc-src"><b>Data source needed:</b> product event feed · learner id, name, email, phone and Discord handle; objective and quiz events with timestamps</p>
+  <div class="jr-strip" data-draw="journey_strip" data-source="journey_meta"></div>
+  <div class="scc-chips" role="group" aria-label="Outreach play filter">
+    <button type="button" class="scc-chip" data-play="all">Everyone to contact</button>
+    <button type="button" class="scc-chip" data-play="crit">Critical</button>
+    <button type="button" class="scc-chip" data-play="risk">At risk</button>
+    <button type="button" class="scc-chip" data-play="quiz">Quiz help</button>
+    <button type="button" class="scc-chip" data-play="nomark">No first step</button>
+    <button type="button" class="scc-chip" data-play="slip">Slipping</button>
+    <button type="button" class="scc-chip" data-play="class">No class</button>
+    <button type="button" class="scc-chip" data-play="noshow">Missed day one</button>
+    <button type="button" class="scc-chip" data-play="winback">Win back</button>
+  </div>
+  <p class="scc-note" style="margin:0 0 8px" data-draw="journey_note" data-source="journey_meta"></p>
+  <p class="scc-heatkey"><span><i class="jk jc-3"></i>3 to 5 active days</span><span><i class="jk jc-1"></i>1 or 2 days</span><span><i class="jk jc-0"></i>none</span><span><i class="jk jc-part"></i>week still running</span><span><i class="jk jc-na"></i>not reached</span></p>
+  <div class="scc-table-wrap">
+  <table class="scc-table jr" data-source="journey" data-row-key="id">
+    <thead><tr><th data-field="id">Learner</th><th data-field="registered">Registered</th><th data-field="started">Day one</th><th data-field="w1">Wk 1</th><th data-field="w2">Wk 2</th><th data-field="w3">Wk 3</th><th data-field="w4">Wk 4</th><th data-field="w5">Wk 5</th><th data-field="w6">Wk 6</th><th data-field="quiz">Quizzes</th><th data-field="tier">Status</th><th data-field="days_inactive">Days quiet</th><th data-field="play_label">Why reach out</th><th data-field="how">Write on</th></tr></thead>
+    <tbody data-draw="journey_body"></tbody>
+  </table>
+  </div>
+</section>
+
+<section class="scc-card" id="playbook-card">
+  <h2>Outreach playbook: when and how to write</h2>
+  <p class="sub">One play per learner, matched to what they are stuck on. The count is how many learners in the selected cohort need that play right now. Click a row to filter the journey above. Starter messages use {name} and {link} placeholders so they can be automated later.</p>
+  <p class="scc-src"><b>Data source needed:</b> outreach log from the product or CRM · who contacted whom, on which channel, and the outcome, so replies can be measured before anything is automated</p>
+  <div class="scc-table-wrap">
+  <table class="scc-table pb" data-source="plays" data-row-key="key">
+    <thead><tr><th data-field="signal">Signal</th><th data-field="count">Learners now</th><th data-field="when">When</th><th data-field="how">Write on</th><th data-field="style">How to write it</th><th data-field="message">Starter message</th></tr></thead>
+    <tbody data-draw="plays_body"></tbody>
+  </table>
+  </div>
+</section>
+
+</div>
+<div class="scc-view" data-pane="product" hidden>
+<section class="scc-card" id="po-card">
+  <h2>Feedback for the product owner and developer</h2>
+  <p class="sub">Where learners stall in the course itself, ranked by how many are affected. The aim is a gentler learning curve, not an easier course. Written from the sample data for the selected cohort.</p>
+  <p class="scc-src"><b>Data source needed:</b> quiz_attempted with question-level results and attempt counts · step-completion events inside Getting started · time spent per week</p>
+  <div class="po-list" data-draw="po_body" data-source="po_feedback"></div>
+</section>
+</div>
+
+<section class="scc-card scc-details" id="data-needs">
+  <details>
+    <summary>What the live product must send, and how each number is defined</summary>
+    <p>This mock-up reads a sample table with one row per learner. The live version needs the event feed below, either as a database view or an export that refreshes daily. No LMS, spreadsheet or BI tool is assumed: these are things the product already knows and records.</p>
+    <table>
+      <thead><tr><th>Event</th><th>Fields</th><th>Feeds</th></tr></thead>
+      <tbody>
+        <tr><td><code>registration_created</code></td><td>learner_id, cohort_id, timestamp, self-reported AI level, name, email, phone</td><td>Registered, funnel, cohort rows, outreach contact details</td></tr>
+        <tr><td><code>registration_created</code> channel</td><td>channel (self-pay, nonprofit-sponsored, employer-sponsored, other referral) and sponsor or partner name</td><td>Performance by channel and partner</td></tr>
+        <tr><td><code>class_selected</code></td><td>learner_id, class slot (day, time), AI level of the class, timestamp</td><td>By class and AI level, "no class picked" flag</td></tr>
+        <tr><td><code>day_one_attended</code></td><td>learner_id, timestamp</td><td>Started, start rate, never-attended list</td></tr>
+        <tr><td><code>objective_marked</code></td><td>learner_id, objective id, week number, timestamp</td><td>No mark yet, active days, last activity, weekly retention</td></tr>
+        <tr><td><code>quiz_attempted</code></td><td>learner_id, quiz id, passed (yes or no), timestamp</td><td>Passed a quiz, active days, "failed and never retried" reason</td></tr>
+        <tr><td><code>payment_recorded</code> (billing system)</td><td>learner_id, amount paid, date, plan or discount, refunds issued</td><td>Money panel: paid in, kept, refunded</td></tr>
+        <tr><td><code>quiz_attempted</code> question-level</td><td>learner_id, quiz id, question id, correct or not, attempt number</td><td>Feedback for the product owner: which questions fail most</td></tr>
+        <tr><td><code>program_completed</code></td><td>learner_id, timestamp</td><td>Finished</td></tr>
+        <tr><td><code>outreach_logged</code> (new)</td><td>learner_id, who reached out, channel, outcome, the learner's own reason</td><td>"Why" panel: the learner's words beside the inferred reason</td></tr>
+      </tbody>
+    </table>
+    <h3>Definitions</h3>
+    <ul>
+      <li><b>Started:</b> registered and attended day one.</li>
+      <li><b>Active day:</b> a day the learner marked an objective or sat a quiz. Active in a week means at least one active day that week.</li>
+      <li><b>Status:</b> days since last activity. Active under 3, slipping 3 to 6, at risk 7 to 13, critical 14 to 20, dropped 21 or more. Learners who attended day one but never marked anything are counted from day one. When a cohort has ended, anyone who did not finish is dropped.</li>
+      <li><b>Likely reason:</b> no class picked; attended day one and never marked an objective; stalled before finishing Getting started; sat a quiz and did not pass without a retake; missed live class and never rejoined; activity gaps widening.</li>
+      <li><b>Kept and refunded:</b> never started is a full refund. Learners who started are charged one sixth of tuition for each week they were active, and the rest is refunded. Finishing keeps the full amount. Learners still in the program show the unearned part as still to earn.</li>
+      <li><b>Pre-start:</b> a cohort that has not begun. Registered learners with no class picked are flagged for a nudge before day one.</li>
+    </ul>
+  </details>
+</section>
+
+<p class="scc-foot">Mock-up version 1. Sample data generated for layout review; nothing here describes real students.</p>
+</div>
+<script src="dash-shim.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
