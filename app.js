@@ -1302,7 +1302,7 @@
 
   /* ---------------- senior leader questions ---------------- */
   const QA_KEY = 'scc_leader_questions';
-  const HEAD_CX = { title: 'Head of CX', email: 'mario@uncommonwaters.ai', cc: 'mario@grupoquinteros.com' }; 
+  const HEAD_CX = { title: 'Head of CX', email: 'mario@uncommonwaters.ai' };
   const qaLoad = () => { try { return JSON.parse(localStorage.getItem(QA_KEY) || '[]'); } catch (e) { return []; } };
   const qaSave = (a) => { try { localStorage.setItem(QA_KEY, JSON.stringify(a.slice(0, 20))); } catch (e) { /* storage unavailable */ } };
   dash.draw('lead_qa', (el) => {
@@ -1343,12 +1343,12 @@
       const subject = '[Command Center · action needed] ' + kind.value + ' on ' + about.value.toLowerCase() + ' · ' + where;
       const body = 'Hi, a senior leader left this on the Command Center. Please review it and reply to them.\n\n' + text + '\n\nFrom: ' + who + '\nReply to: ' + mail.value.trim() + '\nAbout: ' + about.value + '\nCohort and week: ' + where + '\n\nHeadline at the time:\n' + c.verdict + '\n\n(Sample data from the mock-up.)';
       const a = document.createElement('a');
-      a.href = 'mailto:' + HEAD_CX.email + '?cc=' + HEAD_CX.cc + '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body.replace(/\n/g, '\r\n'));
+      a.href = 'mailto:' + HEAD_CX.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body.replace(/\n/g, '\r\n'));
       a.target = '_blank'; a.rel = 'noopener';
       document.body.append(a); a.click(); a.remove();
       const all = qaLoad(); all.unshift({ reply: mail.value.trim(), kind: kind.value, about: about.value, text: text, when: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), where: where });
       qaSave(all); msg.value = ''; showList();
-      toast('Head of CX notified, Mario copied. Your email app should open with the message ready.');
+      toast('Head of CX notified. Your email app should open with the message ready.');
     });
     el.append(row, field('Your question or comment', msg), err, foot, list);
     showList();
