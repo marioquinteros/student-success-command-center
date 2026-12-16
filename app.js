@@ -950,6 +950,27 @@
   });
 
 
+  /* ---------------- light / dark mode ---------------- */
+  (function themeToggle() {
+    const KEY = 'scc_theme', root = document.documentElement;
+    const get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+    const put = (v) => { try { localStorage.setItem(KEY, v); } catch (e) { /* storage unavailable */ } };
+    const systemDark = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isDark = () => { const t = root.getAttribute('data-theme'); return t ? t === 'dark' : systemDark(); };
+    const saved = get();
+    if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
+    const label = () => { const b = document.getElementById('theme-toggle'); if (b) b.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
+    const wire = () => {
+      const b = document.getElementById('theme-toggle');
+      if (!b || b._wired) return label();
+      b._wired = true;
+      b.addEventListener('click', () => { const next = isDark() ? 'light' : 'dark'; root.setAttribute('data-theme', next); put(next); label(); });
+      label();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+    setTimeout(wire, 400);
+  })();
+
   /* ---------------- review-outreach dialog ---------------- */
   let RV = null;
   function buildReview() {
