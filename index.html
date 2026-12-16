@@ -55,6 +55,14 @@
   <p class="scc-note">Mock-up: written automatically from the sample data on this page. With the live feed it would read the real numbers.</p>
 </section>
 
+<section class="scc-card" id="leader-qa" aria-label="Leadership questions and comments">
+  <h2>Questions and comments from senior leaders</h2>
+  <p class="sub">For senior leaders of the Academy only. Ask a question or leave a comment on anything in the summary above. It is sent to the Head of CX, who owns the action and the reply. Mario is copied. The cohort, week and headline you were looking at go with it.</p>
+  <p class="scc-src"><b>Data source needed:</b> a shared thread per question with the leader's name and the cohort and week they were viewing, a notification to the Head of CX (email or Slack) with an owner, status and reply, plus the sign-in list that decides who counts as a senior leader</p>
+  <div data-draw="lead_qa" data-source="exec_summary"></div>
+  <p class="scc-note">Mock-up: Notify opens your email app addressed to the Head of CX (a sample address for now), copying Mario, with the message filled in. Who can see this page is set by how the link is shared, not by this page, so share it only with senior leaders. In the live product, questions would sit in a shared thread with the Head of CX's reply and status under each one.</p>
+</section>
+
 <section class="scc-kpis" aria-label="Headline numbers">
   <div class="scc-kpi" id="kpi-registered"><div class="l">Registered</div><div class="n"><span data-draw="k_reg" data-source="kpis" data-field="registered" data-row="0">—</span></div><div class="s"><span data-draw="k_noshow" data-source="kpis" data-field="no_show" data-row="0">—</span> never attended day one</div></div>
   <div class="scc-kpi" id="kpi-started"><div class="l">Started (attended day one)</div><div class="n"><span data-draw="k_started" data-source="kpis" data-field="started" data-row="0">—</span></div><div class="s"><span data-draw="k_start_rate" data-source="kpis" data-field="start_rate" data-row="0">—</span> of registered</div></div>
@@ -258,7 +266,7 @@
 <section class="scc-card" id="journey-card">
   <h2>Student journey: who to reach out to, and when</h2>
   <p class="sub">Each row is one learner, read left to right from registration through week 6. The number in a week is the days that learner was active (0 to 5). Red or empty means nothing happened. The last columns say what to do next and where to write.</p>
-  <p class="scc-src"><b>Data source needed:</b> product event feed · learner id, name, email, phone and Discord handle; objective and quiz events with timestamps</p>
+  <p class="scc-src"><b>Data source needed:</b> product event feed · learner id, name, email, phone and Discord handle; objective and quiz events with timestamps · plus a send-message action (email, text, Discord) that logs each approved message on the learner. Names and emails here are samples at example.com.</p>
   <div class="jr-strip" data-draw="journey_strip" data-source="journey_meta"></div>
   <div class="scc-chips" role="group" aria-label="Outreach play filter">
     <button type="button" class="scc-chip" data-play="all">Everyone to contact</button>
@@ -275,7 +283,7 @@
   <p class="scc-heatkey"><span><i class="jk jc-3"></i>3 to 5 active days</span><span><i class="jk jc-1"></i>1 or 2 days</span><span><i class="jk jc-0"></i>none</span><span><i class="jk jc-part"></i>week still running</span><span><i class="jk jc-na"></i>not reached</span></p>
   <div class="scc-table-wrap">
   <table class="scc-table jr" data-source="journey" data-row-key="id">
-    <thead><tr><th data-field="id">Learner</th><th data-field="registered">Registered</th><th data-field="started">Day one</th><th data-field="w1">Wk 1</th><th data-field="w2">Wk 2</th><th data-field="w3">Wk 3</th><th data-field="w4">Wk 4</th><th data-field="w5">Wk 5</th><th data-field="w6">Wk 6</th><th data-field="quiz">Quizzes</th><th data-field="tier">Status</th><th data-field="days_inactive">Days quiet</th><th data-field="play_label">Why reach out</th><th data-field="how">Write on</th></tr></thead>
+    <thead><tr><th data-field="id">Learner</th><th data-field="registered">Registered</th><th data-field="started">Day one</th><th data-field="w1">Wk 1</th><th data-field="w2">Wk 2</th><th data-field="w3">Wk 3</th><th data-field="w4">Wk 4</th><th data-field="w5">Wk 5</th><th data-field="w6">Wk 6</th><th data-field="quiz">Quizzes</th><th data-field="tier">Status</th><th data-field="days_inactive">Days quiet</th><th data-field="play_label">Why reach out</th><th data-field="how">Write on</th><th>Outreach</th></tr></thead>
     <tbody data-draw="journey_body"></tbody>
   </table>
   </div>

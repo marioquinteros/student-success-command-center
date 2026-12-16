@@ -19,6 +19,27 @@
     'Pre-start: ready': 'var(--s-never)'
   };
 
+  /* Sample contact details. The live product supplies real name, email, phone and Discord handle. */
+  const FIRST = ['Maya','Jordan','Priya','Carlos','Aisha','Daniel','Sofia','Marcus','Elena','Tyrell','Hannah','Luis','Naomi','Andre','Grace','Victor','Imani','Owen','Lucia','Devon','Tessa','Rafael','Keisha','Noah','Camila','Isaiah','Mei','Brandon','Zara','Eli','Gabriela','Terrence','Alina','Marcos','Jada','Henry','Rosa','Malik','Chloe'];
+  const LAST = ['Ortiz','Bennett','Patel','Ramirez','Johnson','Kim','Alvarez','Brooks','Nguyen','Washington','Cohen','Mendez','Foster','Okafor','Reyes','Hughes','Santos','Dawson','Park','Coleman','Rivera','Murphy','Singh','Torres','Hayes','Lopez','Grant','Chen','Webb','Morales'];
+  const contactFor = (id) => {
+    const n = parseInt(String(id).replace(/\D/g, ''), 10) || 0;
+    const first = FIRST[(n * 7) % FIRST.length], last = LAST[(n * 13 + 5) % LAST.length];
+    return { first: first, name: first + ' ' + last, email: (first + '.' + last + '.' + n).toLowerCase() + '@example.com' };
+  };
+  const SUBJECTS = { class: 'Hold your seat: pick your class slot', noshow: 'We missed you on day one', nomark: 'One five-minute step to get on the board', quiz: 'About your quiz: let us help', slip: 'Checking in', risk: 'Let us get you back on track', crit: 'Can we talk today?', winback: 'We would love to have you back' };
+  const draftFor = (r) => {
+    const link = 'https://learn.example.com/' + r.play + '/' + String(r.id).toLowerCase();
+    let msg = String(r.message || '').replace(/^(Hi|Hey) \{name\},\s*/, '').replace(/\{link\}/g, link).replace(/\{name\}/g, r.first);
+    msg = msg.charAt(0).toUpperCase() + msg.slice(1);
+    const bits = [];
+    if (r.class_label && r.class_label !== 'No class picked') bits.push('your class is ' + r.class_label.split(' · ')[0]);
+    if (r.started && r.days_inactive != null && r.play !== 'winback') bits.push('it has been ' + r.days_inactive + ' days since your last active day');
+    const ctx = bits.length ? '\n\nFor reference: ' + bits.join(', and ') + '.' : '';
+    return { to: r.email, subject: SUBJECTS[r.play] || 'Checking in', body: 'Hi ' + r.first + ',\n\n' + msg + ctx + '\n\nWarmly,\nThe Student Success team' };
+  };
+  const SENT = {};
+
   /* ---------------- calculations ---------------- */
 
   dash.calc('roster', {
@@ -275,7 +296,7 @@
       const pri = { crit: 0, risk: 1, quiz: 2, nomark: 3, slip: 4, class: 5, noshow: 6, winback: 7 };
       const rows = ou.filter((r) => r.play && (f === 'all' ? r.play !== 'winback' : r.play === f))
         .sort((a, b) => (pri[a.play] - pri[b.play]) || (b.days_inactive || 0) - (a.days_inactive || 0));
-      return rows.slice(0, 80).map((r) => Object.assign({}, r, { play_label: lab[r.play].signal, how: lab[r.play].how, when_: lab[r.play].when, total: rows.length }));
+      return rows.slice(0, 80).map((r) => Object.assign({}, r, contactFor(r.id), { play_label: lab[r.play].signal, how: lab[r.play].how, when_: lab[r.play].when, message: lab[r.play].message, total: rows.length }));
     }
   });
 
@@ -928,6 +949,128 @@
     }));
   });
 
+
+  /* ---------------- review-outreach dialog ---------------- */
+  let RV = null;
+  function buildReview() {
+    const back = h('div', 'rv-back'), box = h('div', 'rv');
+    back.hidden = true;
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'rv-title');
+    const head = h('div', 'rv-head'), title = h('h3', '', 'Review outreach'), x = h('button', 'rv-x', '×');
+    title.id = 'rv-title'; x.type = 'button'; x.setAttribute('aria-label', 'Close');
+    head.append(title, x);
+    const mock = h('p', 'rv-mock', 'Mock-up: sample learner and an example.com address, so nothing real is ever sent. Approve opens your email app with this exact message so you can see the flow. The live product would send it for you on the channel shown and log it on the learner.');
+    const ctx = h('div', 'rv-ctx');
+    const lab = (t, el) => { const l = h('label', 'rv-f'); l.append(h('span', '', t), el); return l; };
+    const to = h('input'), subj = h('input'), body = h('textarea');
+    to.type = 'email'; to.autocomplete = 'off'; subj.type = 'text'; body.rows = 12;
+    const err = h('p', 'rv-err'); err.hidden = true;
+    const foot = h('div', 'rv-foot'), reset = h('button', 'scc-btn', 'Reset to suggestion'), copy = h('button', 'scc-btn', 'Copy message'), cancel = h('button', 'scc-btn', 'Cancel'), ok = h('button', 'scc-btn is-on rv-ok', 'Approve and send');
+    [reset, copy, cancel, ok].forEach((b) => { b.type = 'button'; });
+    const sp = h('span', 'rv-sp');
+    foot.append(reset, copy, sp, cancel, ok);
+    box.append(head, mock, ctx, lab('To', to), lab('Subject', subj), lab('Message (edit freely)', body), err, foot);
+    back.append(box);
+    document.body.append(back);
+    const close = () => { back.hidden = true; document.body.classList.remove('rv-lock'); if (RV.opener) RV.opener.focus(); };
+    back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+    x.addEventListener('click', close); cancel.addEventListener('click', close);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !back.hidden) close(); });
+    reset.addEventListener('click', () => { const d = draftFor(RV.row); to.value = d.to; subj.value = d.subject; body.value = d.body; err.hidden = true; });
+    copy.addEventListener('click', () => {
+      const t = 'To: ' + to.value + '\nSubject: ' + subj.value + '\n\n' + body.value;
+      const done = () => { copy.textContent = 'Copied ✓'; setTimeout(() => { copy.textContent = 'Copy message'; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { body.select(); });
+      else { body.select(); }
+    });
+    ok.addEventListener('click', () => {
+      const addr = to.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { err.textContent = 'Enter a valid email address in the To box.'; err.hidden = false; to.focus(); return; }
+      if (!body.value.trim()) { err.textContent = 'The message is empty.'; err.hidden = false; body.focus(); return; }
+      err.hidden = true;
+      const a = document.createElement('a');
+      a.href = 'mailto:' + encodeURIComponent(addr).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(subj.value) + '&body=' + encodeURIComponent(body.value.replace(/\n/g, '\r\n'));
+      a.target = '_blank'; a.rel = 'noopener';
+      document.body.append(a); a.click(); a.remove();
+      SENT[RV.row.id] = { at: new Date().toISOString(), to: addr };
+      if (RV.opener) { RV.opener.textContent = 'Sent ✓ · Review again'; RV.opener.classList.add('is-sent'); }
+      close();
+      toast('Approved for ' + RV.row.name + '. Your email app should open with the message ready.');
+    });
+    RV = { back: back, ctx: ctx, to: to, subj: subj, body: body, err: err, reset: reset, row: null, opener: null };
+  }
+  function toast(t) {
+    const el = h('div', 'rv-toast', t);
+    document.body.append(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+  function openReview(r, opener) {
+    if (!RV) buildReview();
+    RV.row = r; RV.opener = opener;
+    RV.ctx.replaceChildren(
+      ...[['Learner', r.name + ' (' + r.id + ')'], ['Status', r.tier + (r.days_inactive != null ? ', ' + r.days_inactive + ' days quiet' : '')], ['Why reach out', r.play_label], ['Best channel', r.how + ' · ' + r.when_]].map((p) => {
+        const d = h('div', 'rv-c'); d.append(h('span', '', p[0]), h('b', '', p[1])); return d;
+      })
+    );
+    RV.reset.click();
+    RV.back.hidden = false;
+    document.body.classList.add('rv-lock');
+    RV.body.focus();
+    RV.body.setSelectionRange(0, 0);
+  }
+
+  /* ---------------- senior leader questions ---------------- */
+  const QA_KEY = 'scc_leader_questions';
+  const HEAD_CX = { title: 'Head of CX', email: 'head.of.cx@example.com', cc: 'mario@grupoquinteros.com' }; /* sample address: set the real Head of CX address here */
+  const qaLoad = () => { try { return JSON.parse(localStorage.getItem(QA_KEY) || '[]'); } catch (e) { return []; } };
+  const qaSave = (a) => { try { localStorage.setItem(QA_KEY, JSON.stringify(a.slice(0, 20))); } catch (e) { /* storage unavailable */ } };
+  dash.draw('lead_qa', (el) => {
+    const d = load(el, ['exec_summary']);
+    if (!d) return;
+    const P = dash.params(), vi = d[0].findIndex((r) => r.kind === 'verdict');
+    const ctx = { cohort: P.cohort, week: P.week, verdict: vi >= 0 ? d[0][vi].text : '' };
+    if (el._qa) { el._qa.ctx = ctx; return; }
+    const st = el._qa = { ctx: ctx };
+    const field = (t, node) => { const l = h('label', 'qa-f'); l.append(h('span', '', t), node); return l; };
+    const name = h('input'), about = h('select'), kind = h('select'), msg = h('textarea'), err = h('p', 'rv-err'), list = h('div', 'qa-list');
+    name.type = 'text'; name.placeholder = 'Your name'; name.autocomplete = 'name';
+    ['The overall headline', 'What is going well', 'What can improve', 'What is going wrong', 'Money and refunds', 'Channels and partners', 'Something else'].forEach((t) => about.append(new Option(t, t)));
+    ['Question', 'Comment', 'Decision needed'].forEach((t) => kind.append(new Option(t, t)));
+    msg.rows = 4; msg.placeholder = 'What would you like to ask or say?';
+    err.hidden = true;
+    const send = h('button', 'scc-btn is-on', 'Notify Head of CX');
+    send.type = 'button';
+    const row = h('div', 'qa-row'); row.append(field('Your name', name), field('About', about), field('Type', kind));
+    const foot = h('div', 'rv-foot'); foot.append(send);
+    const showList = () => {
+      const a = qaLoad();
+      list.replaceChildren(...(a.length ? [h('h3', 'qa-h', 'Your recent questions and comments (this browser)')] : []), ...a.map((n) => {
+        const it = h('div', 'qa-it'), top = h('div', 'qa-top');
+        top.append(h('b', '', n.kind + ' · ' + n.about), h('span', '', n.when + ' · ' + n.where));
+        it.append(top, h('p', '', n.text), h('p', 'qa-wait', 'Open · assigned to the Head of CX for action and a reply. In the live product the response would appear here.'));
+        return it;
+      }));
+    };
+    send.addEventListener('click', () => {
+      const text = msg.value.trim(), who = name.value.trim();
+      if (!who) { err.textContent = 'Add your name so the Head of CX knows who is asking.'; err.hidden = false; name.focus(); return; }
+      if (!text) { err.textContent = 'Write your question or comment first.'; err.hidden = false; msg.focus(); return; }
+      err.hidden = true;
+      const c = st.ctx, where = c.cohort + ' wk ' + c.week;
+      const subject = '[Command Center · action needed] ' + kind.value + ' on ' + about.value.toLowerCase() + ' · ' + where;
+      const body = 'Hi, a senior leader left this on the Command Center. Please review it and reply to them.\n\n' + text + '\n\nFrom: ' + who + '\nAbout: ' + about.value + '\nCohort and week: ' + where + '\n\nHeadline at the time:\n' + c.verdict + '\n\n(Sample data from the mock-up.)';
+      const a = document.createElement('a');
+      a.href = 'mailto:' + HEAD_CX.email + '?cc=' + HEAD_CX.cc + '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body.replace(/\n/g, '\r\n'));
+      a.target = '_blank'; a.rel = 'noopener';
+      document.body.append(a); a.click(); a.remove();
+      const all = qaLoad(); all.unshift({ kind: kind.value, about: about.value, text: text, when: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), where: where });
+      qaSave(all); msg.value = ''; showList();
+      toast('Head of CX notified, Mario copied. Your email app should open with the message ready.');
+    });
+    el.append(row, field('Your question or comment', msg), err, foot, list);
+    showList();
+  });
+
   dash.draw('journey_strip', (el) => {
     const d = load(el, ['journey_meta']);
     if (!d) return;
@@ -943,14 +1086,16 @@
   });
 
   dash.draw('journey_body', (tb) => {
-    const d = load(tb, ['journey'], 13);
+    const d = load(tb, ['journey'], 14);
     if (!d) return;
     const rows = d[0];
-    if (!rows.length) { const tr = h('tr'), td = h('td', 'scc-fail', 'No learners in this group right now.'); td.colSpan = 13; tr.append(td); tb.replaceChildren(tr); return; }
+    if (!rows.length) { const tr = h('tr'), td = h('td', 'scc-fail', 'No learners in this group right now.'); td.colSpan = 14; tr.append(td); tb.replaceChildren(tr); return; }
     tb.replaceChildren(...rows.map((r) => {
       const tr = h('tr');
       tr.setAttribute('data-key', r.id);
-      tr.append(h('td', 'txt b', r.id));
+      const who = h('td', 'txt b', r.name);
+      who.append(h('div', 'jr-id', r.id));
+      tr.append(who);
       const reg = h('td', 'jc jc-reg', '✓');
       reg.title = 'Registered';
       const one = h('td', 'jc ' + (r.started ? 'jc-ok' : 'jc-0'), r.started ? '✓' : '✗');
@@ -971,6 +1116,11 @@
       const st = h('td', 'tier', r.tier);
       st.style.setProperty('--tc', TIER_COLOR[r.tier] || 'var(--cds-chart-muted)');
       tr.append(q, st, h('td', 'num', r.days_inactive == null ? '—' : String(r.days_inactive)), h('td', 'txt', r.play_label), h('td', 'txt b', r.how));
+      const act = h('td', 'jr-act'), btn = h('button', 'scc-btn rv-open' + (SENT[r.id] ? ' is-sent' : ''), SENT[r.id] ? 'Sent ✓ · Review again' : 'Review outreach');
+      btn.type = 'button';
+      btn.addEventListener('click', (ev) => { ev.stopPropagation(); openReview(r, btn); });
+      act.append(btn);
+      tr.append(act);
       return tr;
     }));
   });
