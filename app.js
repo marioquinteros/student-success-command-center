@@ -1032,38 +1032,40 @@
     if (el._qa) { el._qa.ctx = ctx; return; }
     const st = el._qa = { ctx: ctx };
     const field = (t, node) => { const l = h('label', 'qa-f'); l.append(h('span', '', t), node); return l; };
-    const name = h('input'), about = h('select'), kind = h('select'), msg = h('textarea'), err = h('p', 'rv-err'), list = h('div', 'qa-list');
+    const name = h('input'), mail = h('input'), about = h('select'), kind = h('select'), msg = h('textarea'), err = h('p', 'rv-err'), list = h('div', 'qa-list');
     name.type = 'text'; name.placeholder = 'Your name'; name.autocomplete = 'name';
+    mail.type = 'email'; mail.placeholder = 'you@company.com'; mail.autocomplete = 'email';
     ['The overall headline', 'What is going well', 'What can improve', 'What is going wrong', 'Money and refunds', 'Channels and partners', 'Something else'].forEach((t) => about.append(new Option(t, t)));
     ['Question', 'Comment', 'Decision needed'].forEach((t) => kind.append(new Option(t, t)));
     msg.rows = 4; msg.placeholder = 'What would you like to ask or say?';
     err.hidden = true;
     const send = h('button', 'scc-btn is-on', 'Notify Head of CX');
     send.type = 'button';
-    const row = h('div', 'qa-row'); row.append(field('Your name', name), field('About', about), field('Type', kind));
+    const row = h('div', 'qa-row'); row.append(field('Your name', name), field('Your email address (for the reply)', mail), field('About', about), field('Type', kind));
     const foot = h('div', 'rv-foot'); foot.append(send);
     const showList = () => {
       const a = qaLoad();
       list.replaceChildren(...(a.length ? [h('h3', 'qa-h', 'Your recent questions and comments (this browser)')] : []), ...a.map((n) => {
         const it = h('div', 'qa-it'), top = h('div', 'qa-top');
         top.append(h('b', '', n.kind + ' · ' + n.about), h('span', '', n.when + ' · ' + n.where));
-        it.append(top, h('p', '', n.text), h('p', 'qa-wait', 'Open · assigned to the Head of CX for action and a reply. In the live product the response would appear here.'));
+        it.append(top, h('p', '', n.text), h('p', 'qa-wait', 'Open · assigned to the Head of CX for action. Reply will go to ' + (n.reply || 'your email') + '. In the live product the response would appear here.'));
         return it;
       }));
     };
     send.addEventListener('click', () => {
       const text = msg.value.trim(), who = name.value.trim();
       if (!who) { err.textContent = 'Add your name so the Head of CX knows who is asking.'; err.hidden = false; name.focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.value.trim())) { err.textContent = 'Add your email address so the Head of CX knows where to reply.'; err.hidden = false; mail.focus(); return; }
       if (!text) { err.textContent = 'Write your question or comment first.'; err.hidden = false; msg.focus(); return; }
       err.hidden = true;
       const c = st.ctx, where = c.cohort + ' wk ' + c.week;
       const subject = '[Command Center · action needed] ' + kind.value + ' on ' + about.value.toLowerCase() + ' · ' + where;
-      const body = 'Hi, a senior leader left this on the Command Center. Please review it and reply to them.\n\n' + text + '\n\nFrom: ' + who + '\nAbout: ' + about.value + '\nCohort and week: ' + where + '\n\nHeadline at the time:\n' + c.verdict + '\n\n(Sample data from the mock-up.)';
+      const body = 'Hi, a senior leader left this on the Command Center. Please review it and reply to them.\n\n' + text + '\n\nFrom: ' + who + '\nReply to: ' + mail.value.trim() + '\nAbout: ' + about.value + '\nCohort and week: ' + where + '\n\nHeadline at the time:\n' + c.verdict + '\n\n(Sample data from the mock-up.)';
       const a = document.createElement('a');
       a.href = 'mailto:' + HEAD_CX.email + '?cc=' + HEAD_CX.cc + '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body.replace(/\n/g, '\r\n'));
       a.target = '_blank'; a.rel = 'noopener';
       document.body.append(a); a.click(); a.remove();
-      const all = qaLoad(); all.unshift({ kind: kind.value, about: about.value, text: text, when: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), where: where });
+      const all = qaLoad(); all.unshift({ reply: mail.value.trim(), kind: kind.value, about: about.value, text: text, when: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), where: where });
       qaSave(all); msg.value = ''; showList();
       toast('Head of CX notified, Mario copied. Your email app should open with the message ready.');
     });
