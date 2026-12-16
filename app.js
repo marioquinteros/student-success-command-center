@@ -1009,6 +1009,21 @@
   }
   const fileLog = (r) => seedLog(r).concat(mem()[r.id] || []).sort((a, b) => (a.t < b.t ? 1 : -1));
 
+  /* Sample test scores in percent. The live product sends real scores (points earned and points possible). */
+  const PASS_MARK = 70;
+  function scoresFor(r, c) {
+    const n = parseInt(String(r.id).replace(/\D/g, ''), 10) || 0, S = Date.parse(c.start_date), A = Date.parse(c.as_of), out = [];
+    const p = Math.min(6, Number(r.quizzes_passed) || 0), fail = r.started && r.likely_reason && r.likely_reason.indexOf('Sat a quiz') === 0 && !r.completed;
+    const total = Math.min(6, p + (fail ? 1 : 0));
+    for (let k = 1; k <= total; k++) {
+      const t = S + (7 * k - 3) * DAYMS;
+      if (t > A) break;
+      const bad = fail && k === total;
+      out.push({ n: k, name: 'Quiz ' + k, t: t, pct: bad ? 38 + ((n * 11) % 28) : PASS_MARK + ((n * 7 + k * 13) % 29), attempts: bad ? 1 : 1 + ((n + k) % 4 === 0 ? 1 : 0) });
+    }
+    return out;
+  }
+
   dash.calc('files_roster', {
     title: 'Student files roster',
     description: 'Every learner with name, email, cohort, status, weekly activity and the suggested next outreach, used by the student search and the student file.',
@@ -1030,12 +1045,39 @@
         const p = lab[play || 'slip'], c = co[r.cohort];
         const quiz = r.completed ? 'Passed all' : Number(r.quizzes_passed) > 0 ? r.quizzes_passed + ' passed' : r.started ? 'None passed' : '—';
         return Object.assign({}, r, contactFor(r.id), {
-          cohort_label: c.label, start_date: c.start_date, as_of: c.as_of, play: play || 'slip', suggested: play ? 1 : 0, quiz: quiz,
+          scores: scoresFor(r, c), cohort_label: c.label, start_date: c.start_date, as_of: c.as_of, play: play || 'slip', suggested: play ? 1 : 0, quiz: quiz,
           play_label: play ? p.signal : 'Routine check-in', how: p.how, when_: play ? p.when : 'Any time', message: p.message
         });
       });
     }
   });
+
+  const SF_DEFS = [
+    ['Student file', 'One page per student with their details, weekly activity, test scores and every contact we have had with them.'],
+    ['Contact', 'One entry in the log: a message sent, a message received, a call, a meeting or a note. Each has a date and time, a channel, a direction, who made it, and an outcome.'],
+    ['Channel', 'How the contact happened: Email, Text, Discord, Phone call, In person, or Note (an internal note with no message sent).'],
+    ['Direction', 'Sent means we reached out to the student. From student means they contacted us.'],
+    ['Outcome', 'What happened. Delivered: sent and not rejected. Replied: the student answered. No reply: no answer yet. Booked a call: a time was agreed. Resolved: the issue is closed. Escalated: passed to a manager. Left a message: voicemail or message with no answer. Received: a message from the student. Approved and sent: written in Review outreach, approved by staff.'],
+    ['Test score (percent)', 'Points earned divided by points possible, times 100, shown as a whole percent.'],
+    ['Pass mark', PASS_MARK + ' percent. This is an assumption in the mock-up. Instructors must confirm the real mark.'],
+    ['Average score', 'The mean of the counted score for each quiz taken, every quiz weighted equally.'],
+    ['Latest score', 'The score on the most recent quiz the student sat.'],
+    ['Counted attempt', 'When a student retakes a quiz, the best attempt is the one counted for passed and for the average. To confirm with instructors.'],
+    ['Not yet available', 'The student has not sat a quiz, or the live product has not sent the score yet.'],
+    ['Days quiet', 'Days since the student last marked an objective or sat a quiz. Students who attended day one but never marked anything are counted from day one.'],
+    ['Last contact', 'The date and time of the newest entry in the log, in either direction.'],
+    ['Sample history', 'Contacts invented for this mock-up. Real ones come from the live product and carry no such label.']
+  ];
+  const SF_LIMITS = [
+    'Names and email addresses are made up. Every address ends in example.com, so nothing real can be emailed by accident.',
+    'The earlier history in each file is invented. Only contacts you log or approve here are real entries, and they are kept in this browser only. Another person opening this page will not see them, and clearing the browser deletes them.',
+    'There is no sign-in. You type your own name when logging. Entries cannot be edited, deleted or time-stamped by a server, and there is no record of who changed what.',
+    'Test scores are invented, shown as one attempt per quiz, and use an assumed pass mark of ' + PASS_MARK + ' percent. There is no question-level detail and no retake history.',
+    'Review outreach and Approve and send open your own email app with the message filled in. Nothing is sent from this page. Text and Discord messages cannot be sent at all, and there is no delivery, bounce, open or reply tracking, so a reply has to be logged by hand.',
+    'Download exports only what is in this browser, which is the sample history plus your own entries.',
+    'The page cannot control who sees student files. Access depends on how the link is shared. A live version needs sign-in, roles (who may view or write), an audit trail, consent for text messages, and a retention rule for student data.'
+  ];
+  const sup = (n) => h('sup', 'sf-n', String(n));
 
   const SF = { back: null, pan: null, id: null };
   function csvOf(r) {
@@ -1062,7 +1104,7 @@
     pill.style.setProperty('--tc', TIER_COLOR[r.tier] || 'var(--cds-chart-muted)');
     who.append(t, pill);
     head.append(who, x);
-    const meta = h('div', 'rv-ctx');
+    const meta = h('div', 'rv-ctx'); const metaNote = h('p', 'sf-sum', 'Sample student details'); metaNote.append(sup(1));
     [['Student ID', r.id], ['Email', r.email], ['Cohort', r.cohort_label], ['Class', r.class_label], ['Channel', r.partner === 'Self-pay' ? 'Self-pay' : r.channel + ' · ' + r.partner], ['Tuition', usd(r.tuition)], ['Last active', r.last_active ? r.last_active + (r.days_inactive != null ? ' (' + r.days_inactive + ' days ago)' : '') : 'Never'], ['Quizzes', r.quiz]].forEach((p) => { const d = h('div', 'rv-c'); d.append(h('span', '', p[0]), h('b', '', p[1])); meta.append(d); });
     const strip = h('div', 'sf-strip');
     const cell = (lab, txt, cls) => { const c = h('div', 'sf-cell ' + cls); c.append(h('span', '', lab), h('b', '', txt)); return c; };
@@ -1071,10 +1113,28 @@
     const acts = h('div', 'rv-foot'), rev = h('button', 'scc-btn is-on', 'Review outreach (' + r.play_label + ')'), dl = h('button', 'scc-btn', 'Download this log (CSV)');
     rev.type = 'button'; dl.type = 'button';
     rev.addEventListener('click', () => openReview(r, rev));
+    rev.append(sup(5)); dl.append(sup(6));
     dl.addEventListener('click', () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvOf(r)], { type: 'text/csv' })); a.download = r.id + '-communication-log.csv'; document.body.append(a); a.click(); a.remove(); } catch (e) { toast('Download is not available here.'); } });
     acts.append(rev, h('span', 'rv-sp'), dl);
     const sum = h('p', 'sf-sum'), outs = log.filter((e) => e.dir === 'Out').length, ins = log.length - outs, last = log[0];
-    sum.textContent = log.length + ' contacts logged (' + outs + ' sent, ' + ins + ' from the student)' + (last ? '. Most recent: ' + last.ch + ' on ' + fmtDT(last.t) + '.' : '.');
+    sum.textContent = log.length + ' contacts logged (' + outs + ' sent, ' + ins + ' from the student)' + (last ? '. Last contact: ' + last.ch + ' on ' + fmtDT(last.t) + '.' : '.');
+    sum.append(sup(2));
+
+    /* test scores */
+    const sc = h('div', 'sf-sc'), sh = h('h4', 'sf-h', 'Test scores (percent)');
+    sh.append(sup(4)); sc.append(sh);
+    if (!r.scores.length) sc.append(h('p', 'scc-note', 'Not yet available. ' + (r.started ? 'This student has not sat a quiz that has been scored.' : 'This student has not started.') + ' Scores appear here as the live product sends them.'));
+    else {
+      const avg = Math.round(r.scores.reduce((a, s) => a + s.pct, 0) / r.scores.length), lastS = r.scores[r.scores.length - 1], np = r.scores.filter((s) => s.pct >= PASS_MARK).length;
+      sc.append(h('p', 'sf-sum', 'Average ' + avg + '% · Latest ' + lastS.pct + '% (' + lastS.name + ') · ' + np + ' of ' + r.scores.length + ' passed · Pass mark ' + PASS_MARK + '%'));
+      r.scores.forEach((s) => {
+        const row = h('div', 'sf-score'), bar = h('div', 'sf-bar'), fill = h('i', ''), pass = s.pct >= PASS_MARK;
+        fill.style.width = s.pct + '%'; fill.style.background = pass ? 'var(--s-active,#22b05d)' : 'var(--s-critical,#e5372a)';
+        const mk = h('b', 'sf-pm'); mk.style.left = PASS_MARK + '%'; bar.append(fill, mk);
+        row.append(h('span', 'sf-qn', s.name), h('span', 'sf-qd', fmtD(s.t)), bar, h('span', 'sf-pct ' + (pass ? 'good' : 'bad'), s.pct + '%'), h('span', 'sf-res2', pass ? 'Passed' : 'Not passed'));
+        sc.append(row);
+      });
+    }
     /* log a contact */
     const form = h('div', 'sf-form'), lab = (tx, el) => { const l = h('label', 'qa-f'); l.append(h('span', '', tx), el); return l; };
     const by = h('input'), ch = h('select'), dir = h('select'), oc = h('select'), subj = h('input'), note = h('textarea'), err = h('p', 'rv-err'), save = h('button', 'scc-btn is-on', 'Save to student file');
@@ -1083,7 +1143,8 @@
     dir.append(new Option('We contacted them', 'Out'), new Option('They contacted us', 'In'));
     ['Replied', 'No reply', 'Booked a call', 'Resolved', 'Escalated', 'Left a message'].forEach((v) => oc.append(new Option(v, v)));
     const g = h('div', 'qa-row'); g.append(lab('Your name', by), lab('Channel', ch), lab('Direction', dir), lab('Outcome', oc));
-    form.append(h('h4', 'sf-h', 'Log a contact'), g, lab('Subject', subj), lab('Notes', note), err, save);
+    const fh = h('h4', 'sf-h', 'Log a contact'); fh.append(sup(3));
+    form.append(fh, g, lab('Subject', subj), lab('Notes', note), err, save);
     save.addEventListener('click', () => {
       if (!by.value.trim()) { err.textContent = 'Add your name so the log shows who made the contact.'; err.hidden = false; by.focus(); return; }
       if (!note.value.trim()) { err.textContent = 'Write a note about the contact.'; err.hidden = false; note.focus(); return; }
@@ -1105,7 +1166,19 @@
       it.append(top, sub, h('p', 'sf-body', e.body));
       tl.append(it);
     });
-    pan.replaceChildren(head, h('p', 'rv-mock', 'Mock-up: this history is sample data, plus anything you log or approve here. It is kept in this browser only. The live product would keep one shared log per student across email, text, Discord and calls.'), meta, strip, sum, acts, form, tl);
+
+    /* definitions and limits */
+    const lim = h('div', 'sf-lim'), lh = h('h4', 'sf-h', 'Limits of this mock-up'), ol = h('ol', 'sf-ol');
+    SF_LIMITS.forEach((t) => ol.append(h('li', '', t)));
+    lim.append(lh, ol);
+    const defs = h('details', 'sf-defs'), ds = h('summary', '', 'Definitions used in this file'), dl2 = h('dl', 'sf-dl');
+    SF_DEFS.forEach((d) => { dl2.append(h('dt', '', d[0]), h('dd', '', d[1])); });
+    const full = h('button', 'scc-btn', 'See what the live product must send');
+    full.type = 'button';
+    full.addEventListener('click', () => { SF.close(); const det = document.querySelector('#data-needs details'); if (det) { det.open = true; det.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    defs.append(ds, dl2);
+    const tail = h('div', 'sf-tail'); tail.append(defs, full);
+    pan.replaceChildren(head, h('p', 'rv-mock', 'Mock-up. Numbered notes mark the limits listed at the bottom of this file. The live product would keep one shared log per student across email, text, Discord and calls.'), meta, metaNote, strip, sum, acts, sc, form, tl, lim, tail);
   }
   function openFile(id) {
     if (!FRMAP[id]) return;

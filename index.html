@@ -329,7 +329,11 @@
         <tr><td><code>payment_recorded</code> (billing system)</td><td>learner_id, amount paid, date, plan or discount, refunds issued</td><td>Money panel: paid in, kept, refunded</td></tr>
         <tr><td><code>quiz_attempted</code> question-level</td><td>learner_id, quiz id, question id, correct or not, attempt number</td><td>Feedback for the product owner: which questions fail most</td></tr>
         <tr><td><code>program_completed</code></td><td>learner_id, timestamp</td><td>Finished</td></tr>
-        <tr><td><code>outreach_logged</code> (new)</td><td>learner_id, who reached out, channel, outcome, the learner's own reason</td><td>"Why" panel: the learner's words beside the inferred reason</td></tr>
+        <tr><td><code>communication_logged</code> (new)</td><td>entry_id, learner_id, timestamp with time zone, channel (email, text, Discord, phone call, in person, note), direction (sent to the student or received from the student), logged_by (staff user), subject, message body, outcome, the outreach play that triggered it, approved_by, delivery status (sent, delivered, bounced, read), and the entry it replies to</td><td>Student file history, last contact and contact counts, "Why" panel with the learner's own words, skipping learners already contacted today</td></tr>
+        <tr><td><code>message_send_requested</code> (new)</td><td>learner_id, channel, to address or number, subject, message exactly as edited, approved_by, timestamp. The product sends it on that channel and then writes a <code>communication_logged</code> entry with the delivery status</td><td>Review outreach and Approve and send</td></tr>
+        <tr><td><code>student_contact_details</code> (new)</td><td>learner_id, full name, email, mobile number with a yes or no for text consent, Discord handle, preferred channel, time zone</td><td>Student file header, the To box and name in Review outreach, the student search</td></tr>
+        <tr><td><code>quiz_scored</code> (new)</td><td>learner_id, quiz id and name, attempt number, started_at, submitted_at, points earned, points possible, score in percent (earned divided by possible, times 100), pass mark in percent, passed yes or no. Sent when scoring finishes, so scores appear as they become available</td><td>Test scores in the student file, average and latest score, passed a quiz</td></tr>
+        <tr><td><code>staff_user</code> (new)</td><td>user id, name, email, role (senior leader, Head of CX, engagement coordinator, instructor), permission to view and to write student files</td><td>Who may open a file, "Logged by" on each entry, audit trail</td></tr>
       </tbody>
     </table>
     <h3>Definitions</h3>
@@ -340,7 +344,26 @@
       <li><b>Likely reason:</b> no class picked; attended day one and never marked an objective; stalled before finishing Getting started; sat a quiz and did not pass without a retake; missed live class and never rejoined; activity gaps widening.</li>
       <li><b>Kept and refunded:</b> never started is a full refund. Learners who started are charged one sixth of tuition for each week they were active, and the rest is refunded. Finishing keeps the full amount. Learners still in the program show the unearned part as still to earn.</li>
       <li><b>Pre-start:</b> a cohort that has not begun. Registered learners with no class picked are flagged for a nudge before day one.</li>
+          <li><b>Student file:</b> one page per student with their details, weekly activity, test scores and every contact with them. Opened by clicking the student's name or by searching for name, ID or email.</li>
+      <li><b>Contact:</b> one entry in the log: a message sent, a message received, a call, a meeting or a note. Each has a date and time, a channel, a direction, who made it and an outcome.</li>
+      <li><b>Channel:</b> how the contact happened: email, text, Discord, phone call, in person, or note (internal, nothing sent). <b>Direction:</b> sent means we reached out to the student; from student means they contacted us.</li>
+      <li><b>Outcome:</b> delivered (sent and not rejected), replied (the student answered), no reply, booked a call (a time was agreed), resolved (the issue is closed), escalated (passed to a manager), left a message (voicemail with no answer), received (a message from the student), approved and sent (written in Review outreach and approved by staff).</li>
+      <li><b>Test score:</b> points earned divided by points possible, times 100, shown as a whole percent. <b>Pass mark:</b> 70 percent in the mock-up. This is an assumption to confirm with instructors. <b>Average score:</b> the mean of the counted score on each quiz taken, every quiz weighted equally. <b>Latest score:</b> the score on the most recent quiz sat. <b>Counted attempt:</b> on a retake, the best attempt counts for passed and for the average (to confirm). <b>Not yet available:</b> no quiz has been sat, or the score has not been sent.</li>
+      <li><b>Days quiet:</b> days since the student last marked an objective or sat a quiz, counted from day one if they never marked anything. <b>Last contact:</b> the newest entry in the log, in either direction.</li>
+      <li><b>Approve and send:</b> staff review and edit a suggested message, then approve it. In the live product the system sends it on the chosen channel and logs it. In this mock-up it opens the staff member's own email app.</li>
+      <li><b>Sample history:</b> contacts invented for this mock-up and labelled as such. Real contacts carry no such label.</li>
     </ul>
+    <h3>Limits of this mock-up</h3>
+    <ol>
+      <li>Names and email addresses are made up and all end in example.com, so nothing real can be emailed by accident.</li>
+      <li>Earlier history in each student file is invented. Contacts you log or approve are kept in your own browser only: other people do not see them, and clearing the browser deletes them.</li>
+      <li>There is no sign-in. Staff type their own name. Entries cannot be edited or deleted, and there is no audit trail or server timestamp.</li>
+      <li>Test scores are invented, one attempt per quiz, with an assumed 70 percent pass mark. There is no question-level detail and no retake history.</li>
+      <li>Nothing is sent from this page. Text and Discord cannot be sent at all, and there is no delivery, bounce, open or reply tracking, so replies are logged by hand.</li>
+      <li>Download exports only what is in the browser: sample history plus your own entries.</li>
+      <li>The page cannot control who sees it. A live version needs sign-in, roles, an audit trail, consent for text messages and a retention rule for student data.</li>
+      <li>Questions from senior leaders open your email app addressed to a single address. The live product needs a shared thread with an owner, status and reply.</li>
+    </ol>
   </details>
 </section>
 
