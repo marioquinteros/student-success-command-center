@@ -971,6 +971,191 @@
     setTimeout(wire, 400);
   })();
 
+  /* ---------------- student file: communication log per learner ---------------- */
+  const LOG_KEY = 'scc_student_log', STAFF_KEY = 'scc_staff_name', DAYMS = 864e5;
+  let MEM = null, FR = [], FRMAP = {};
+  const mem = () => { if (!MEM) { try { MEM = JSON.parse(localStorage.getItem(LOG_KEY) || '{}') || {}; } catch (e) { MEM = {}; } } return MEM; };
+  const logAdd = (id, e) => { const m = mem(); (m[id] = m[id] || []).push(e); try { localStorage.setItem(LOG_KEY, JSON.stringify(m)); } catch (x) { /* storage unavailable: kept for this visit */ } };
+  const staffName = () => { try { return localStorage.getItem(STAFF_KEY) || ''; } catch (e) { return ''; } };
+  const fmtDT = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const fmtD = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const REPLIES = ['Sorry, work has been crazy. I will get back to it this weekend.', 'A family thing came up. Is there a later class time I could switch to?', 'I got stuck on the first quiz and felt behind, so I stopped.', 'Thanks for checking in. I will log in tonight.'];
+
+  /* Sample history so each file has something to read. The live product writes the real log. */
+  function seedLog(r) {
+    const n = parseInt(String(r.id).replace(/\D/g, ''), 10) || 0, S = Date.parse(r.start_date), A = Date.parse(r.as_of), out = [];
+    const add = (t, ch, dir, subject, body, outcome, by) => { if (t <= A) out.push({ t: new Date(t + (9 + (n % 8)) * 36e5).toISOString(), ch: ch, dir: dir, subject: subject, body: body, outcome: outcome || '', by: by || (dir === 'In' ? r.name : 'Student Success team'), sample: 1 }); };
+    const reply = (t, ch, k) => add(t, ch, 'In', 'Reply', REPLIES[(n + k) % REPLIES.length], 'Received', r.name);
+    add(S - 14 * DAYMS, 'Email', 'Out', 'Welcome to the program', 'Hi ' + r.first + ', welcome. Your cohort starts ' + fmtD(S) + '. Here is what to expect in the first week.', 'Delivered');
+    if (r.class_slot !== 'No class picked') add(S - 10 * DAYMS, 'Email', 'Out', 'Your class slot is confirmed', 'Your class is ' + r.class_slot + '. We have held your seat.', 'Delivered');
+    else { add(S - 7 * DAYMS, 'Email', 'Out', 'Pick your class slot', 'Hi ' + r.first + ', please pick your class slot so your seat is held.', 'No reply'); add(S - 3 * DAYMS, 'Text', 'Out', 'Pick your class slot (reminder)', 'Quick reminder to pick your class slot before ' + fmtD(S) + '.', 'No reply'); }
+    add(S - DAYMS, 'Text', 'Out', 'Day one is tomorrow', 'Hi ' + r.first + ', day one is tomorrow. See you there.', 'Delivered');
+    if (!r.started && S <= A) {
+      add(S + DAYMS, 'Text', 'Out', 'We missed you on day one', 'Hi ' + r.first + ', we missed you on day one and your seat is still yours. Want a catch-up session?', 'No reply');
+      const rep = n % 3 === 0;
+      add(S + 4 * DAYMS, 'Email', 'Out', 'Catch-up session offer', 'Here is a catch-up session you can book in one tap.', rep ? 'Replied' : 'No reply');
+      if (rep) reply(S + 5 * DAYMS, 'Email', 0);
+    }
+    if (r.started && r.last_active) {
+      const la = Date.parse(r.last_active), bad = ['Slipping', 'At risk', 'Critical', 'Dropped'].indexOf(r.tier) >= 0;
+      if (bad) { const rep = n % 2 === 1; add(la + 3 * DAYMS, 'Discord', 'Out', 'Check-in', 'Hey ' + r.first + ', have not seen you in a few days. Everything okay?', rep ? 'Replied' : 'No reply'); if (rep) reply(la + 4 * DAYMS, 'Discord', 1); }
+      if (['At risk', 'Critical', 'Dropped'].indexOf(r.tier) >= 0) add(la + 7 * DAYMS, 'Email', 'Out', 'Let us get you back on track', 'It has been a week. Would a different class time or a quick 1:1 help?', 'No reply');
+      if (['Critical', 'Dropped'].indexOf(r.tier) >= 0) add(la + 14 * DAYMS, 'Text', 'Out', 'Can we talk today?', 'You are close to being dropped and I do not want that. Can we talk for 10 minutes today?', 'No reply');
+      if (r.tier === 'Dropped') add(la + 21 * DAYMS, 'Email', 'Out', 'We would love to have you back', 'You can pick up where you left off or join the next cohort.', 'No reply');
+      if (r.likely_reason && r.likely_reason.indexOf('Sat a quiz') === 0 && r.tier !== 'Completed') { add(la + DAYMS, 'Discord', 'Out', 'About your quiz', 'A quiz is a checkpoint, not a verdict. Which question felt unclear?', 'Replied'); add(la + 2 * DAYMS, 'Discord', 'In', 'Reply', 'Question 4 made no sense to me. The example did not match the question.', 'Received', r.name); }
+      if (r.tier === 'Completed') add(la + DAYMS, 'Email', 'Out', 'Congratulations on finishing', 'You finished the program. Here is what comes next.', 'Delivered');
+    }
+    return out;
+  }
+  const fileLog = (r) => seedLog(r).concat(mem()[r.id] || []).sort((a, b) => (a.t < b.t ? 1 : -1));
+
+  dash.calc('files_roster', {
+    title: 'Student files roster',
+    description: 'Every learner with name, email, cohort, status, weekly activity and the suggested next outreach, used by the student search and the student file.',
+    inputs: ['roster', 'cohorts', 'playbook'],
+    fn: (roster, cohorts, pb) => {
+      const lab = {}, co = {};
+      pb.forEach((p) => { lab[p.key] = p; });
+      cohorts.forEach((c) => { co[c.cohort] = c; });
+      return roster.map((r) => {
+        let play = '';
+        if (r.tier === 'Pre-start: no class') play = 'class';
+        else if (r.tier === 'Never started') play = 'noshow';
+        else if (r.tier === 'Dropped') play = 'winback';
+        else if (r.tier === 'Completed' || r.tier === 'Pre-start: ready') play = '';
+        else if (r.likely_reason && r.likely_reason.indexOf('Sat a quiz') === 0 && r.tier !== 'Active') play = 'quiz';
+        else if (r.tier === 'Slipping') play = r.ever_active === 0 ? 'nomark' : 'slip';
+        else if (r.tier === 'At risk') play = r.ever_active === 0 ? 'nomark' : 'risk';
+        else if (r.tier === 'Critical') play = r.ever_active === 0 ? 'nomark' : 'crit';
+        const p = lab[play || 'slip'], c = co[r.cohort];
+        const quiz = r.completed ? 'Passed all' : Number(r.quizzes_passed) > 0 ? r.quizzes_passed + ' passed' : r.started ? 'None passed' : '—';
+        return Object.assign({}, r, contactFor(r.id), {
+          cohort_label: c.label, start_date: c.start_date, as_of: c.as_of, play: play || 'slip', suggested: play ? 1 : 0, quiz: quiz,
+          play_label: play ? p.signal : 'Routine check-in', how: p.how, when_: play ? p.when : 'Any time', message: p.message
+        });
+      });
+    }
+  });
+
+  const SF = { back: null, pan: null, id: null };
+  function csvOf(r) {
+    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = [['When', 'Channel', 'Direction', 'By', 'Subject', 'Message', 'Outcome', 'Sample history'].map(q).join(',')];
+    fileLog(r).forEach((e) => rows.push([fmtDT(e.t), e.ch, e.dir === 'Out' ? 'Sent to student' : 'From student', e.by, e.subject, e.body, e.outcome, e.sample ? 'yes' : 'no'].map(q).join(',')));
+    return rows.join('\r\n');
+  }
+  function buildFile() {
+    const back = h('div', 'sf-back'), pan = h('aside', 'sf');
+    back.hidden = true; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', 'Student file');
+    back.append(pan); document.body.append(back);
+    const close = () => { back.hidden = true; document.body.classList.remove('rv-lock'); };
+    back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !back.hidden && (!RV || RV.back.hidden)) close(); });
+    SF.back = back; SF.pan = pan; SF.close = close;
+  }
+  function renderFile() {
+    const r = FRMAP[SF.id]; if (!r) return;
+    const log = fileLog(r), pan = SF.pan;
+    const head = h('div', 'sf-head'), x = h('button', 'rv-x', '×'), who = h('div', 'sf-who');
+    x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', SF.close);
+    const t = h('h3', '', r.name), pill = h('span', 'tier', r.tier);
+    pill.style.setProperty('--tc', TIER_COLOR[r.tier] || 'var(--cds-chart-muted)');
+    who.append(t, pill);
+    head.append(who, x);
+    const meta = h('div', 'rv-ctx');
+    [['Student ID', r.id], ['Email', r.email], ['Cohort', r.cohort_label], ['Class', r.class_label], ['Channel', r.partner === 'Self-pay' ? 'Self-pay' : r.channel + ' · ' + r.partner], ['Tuition', usd(r.tuition)], ['Last active', r.last_active ? r.last_active + (r.days_inactive != null ? ' (' + r.days_inactive + ' days ago)' : '') : 'Never'], ['Quizzes', r.quiz]].forEach((p) => { const d = h('div', 'rv-c'); d.append(h('span', '', p[0]), h('b', '', p[1])); meta.append(d); });
+    const strip = h('div', 'sf-strip');
+    const cell = (lab, txt, cls) => { const c = h('div', 'sf-cell ' + cls); c.append(h('span', '', lab), h('b', '', txt)); return c; };
+    strip.append(cell('Registered', '✓', 'jc-reg'), cell('Day one', r.started ? '✓' : '✗', r.started ? 'jc-ok' : 'jc-0'));
+    for (let k = 1; k <= 6; k++) { const v = r['d' + k]; strip.append(cell('Wk ' + k, v == null ? '·' : String(v), v == null ? 'jc-na' : v === 0 ? 'jc-0' : v < 3 ? 'jc-1' : 'jc-3')); }
+    const acts = h('div', 'rv-foot'), rev = h('button', 'scc-btn is-on', 'Review outreach (' + r.play_label + ')'), dl = h('button', 'scc-btn', 'Download this log (CSV)');
+    rev.type = 'button'; dl.type = 'button';
+    rev.addEventListener('click', () => openReview(r, rev));
+    dl.addEventListener('click', () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvOf(r)], { type: 'text/csv' })); a.download = r.id + '-communication-log.csv'; document.body.append(a); a.click(); a.remove(); } catch (e) { toast('Download is not available here.'); } });
+    acts.append(rev, h('span', 'rv-sp'), dl);
+    const sum = h('p', 'sf-sum'), outs = log.filter((e) => e.dir === 'Out').length, ins = log.length - outs, last = log[0];
+    sum.textContent = log.length + ' contacts logged (' + outs + ' sent, ' + ins + ' from the student)' + (last ? '. Most recent: ' + last.ch + ' on ' + fmtDT(last.t) + '.' : '.');
+    /* log a contact */
+    const form = h('div', 'sf-form'), lab = (tx, el) => { const l = h('label', 'qa-f'); l.append(h('span', '', tx), el); return l; };
+    const by = h('input'), ch = h('select'), dir = h('select'), oc = h('select'), subj = h('input'), note = h('textarea'), err = h('p', 'rv-err'), save = h('button', 'scc-btn is-on', 'Save to student file');
+    by.type = 'text'; by.placeholder = 'Your name'; by.value = staffName(); subj.type = 'text'; subj.placeholder = 'Optional'; note.rows = 3; note.placeholder = 'What was said, what was agreed, what happens next'; err.hidden = true; save.type = 'button';
+    ['Email', 'Text', 'Discord', 'Phone call', 'In person', 'Note'].forEach((v) => ch.append(new Option(v, v)));
+    dir.append(new Option('We contacted them', 'Out'), new Option('They contacted us', 'In'));
+    ['Replied', 'No reply', 'Booked a call', 'Resolved', 'Escalated', 'Left a message'].forEach((v) => oc.append(new Option(v, v)));
+    const g = h('div', 'qa-row'); g.append(lab('Your name', by), lab('Channel', ch), lab('Direction', dir), lab('Outcome', oc));
+    form.append(h('h4', 'sf-h', 'Log a contact'), g, lab('Subject', subj), lab('Notes', note), err, save);
+    save.addEventListener('click', () => {
+      if (!by.value.trim()) { err.textContent = 'Add your name so the log shows who made the contact.'; err.hidden = false; by.focus(); return; }
+      if (!note.value.trim()) { err.textContent = 'Write a note about the contact.'; err.hidden = false; note.focus(); return; }
+      try { localStorage.setItem(STAFF_KEY, by.value.trim()); } catch (e) { /* ignore */ }
+      logAdd(r.id, { t: new Date().toISOString(), ch: ch.value, dir: dir.value, subject: subj.value.trim() || (dir.value === 'Out' ? 'Contact' : 'Reply'), body: note.value.trim(), outcome: oc.value, by: dir.value === 'Out' ? by.value.trim() : r.name, sample: 0 });
+      renderFile();
+      toast('Saved to ' + r.name + "'s file.");
+    });
+    /* timeline */
+    const tl = h('div', 'sf-tl');
+    tl.append(h('h4', 'sf-h', 'Communication history, newest first'));
+    if (!log.length) tl.append(h('p', 'scc-note', 'No contact yet.'));
+    log.forEach((e) => {
+      const it = h('div', 'sf-it ' + (e.dir === 'In' ? 'is-in' : 'is-out')), top = h('div', 'sf-top');
+      top.append(h('span', 'sf-ch ch-' + e.ch.replace(/\s/g, '').toLowerCase(), e.ch), h('b', '', e.subject || ''), h('span', 'sf-when', fmtDT(e.t)));
+      const sub = h('div', 'sf-sub'); sub.append(h('span', '', (e.dir === 'Out' ? 'Sent by ' : 'From ') + e.by));
+      if (e.outcome) sub.append(h('span', 'sf-oc', e.outcome));
+      if (e.sample) sub.append(h('span', 'sf-sample', 'sample history'));
+      it.append(top, sub, h('p', 'sf-body', e.body));
+      tl.append(it);
+    });
+    pan.replaceChildren(head, h('p', 'rv-mock', 'Mock-up: this history is sample data, plus anything you log or approve here. It is kept in this browser only. The live product would keep one shared log per student across email, text, Discord and calls.'), meta, strip, sum, acts, form, tl);
+  }
+  function openFile(id) {
+    if (!FRMAP[id]) return;
+    if (!SF.back) buildFile();
+    SF.id = id; renderFile();
+    SF.back.hidden = false; document.body.classList.add('rv-lock');
+    SF.pan.scrollTop = 0;
+  }
+
+  dash.draw('student_find', (el) => {
+    const d = load(el, ['files_roster']);
+    if (!d) return;
+    FR = d[0]; FRMAP = {}; FR.forEach((r) => { FRMAP[r.id] = r; });
+    if (el._built) return;
+    el._built = true;
+    const box = h('div', 'sf-find'), inp = h('input'), res = h('div', 'sf-res');
+    inp.type = 'search'; inp.placeholder = 'Find a student by name, ID or email'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Find a student');
+    res.hidden = true; let sel = 0, hits = [];
+    const show = () => {
+      const q = inp.value.trim().toLowerCase();
+      if (!q) { res.hidden = true; return; }
+      const sc = (r) => { const nm = r.name.toLowerCase(), id = r.id.toLowerCase(), em = r.email.toLowerCase(); if (id === q || nm === q) return 0; if (nm.indexOf(q) === 0 || r.first.toLowerCase() === q || id.indexOf(q) === 0 || em.indexOf(q) === 0) return 1; if (nm.indexOf(q) >= 0 || id.indexOf(q) >= 0 || em.indexOf(q) >= 0 || r.cohort_label.toLowerCase().indexOf(q) >= 0) return 2; return 9; };
+      const all = FR.map((r) => [sc(r), r]).filter((x) => x[0] < 9);
+      all.sort((a, b) => a[0] - b[0] || (a[1].cohort < b[1].cohort ? 1 : -1) || (a[1].name < b[1].name ? -1 : 1));
+      hits = all.slice(0, 8).map((x) => x[1]); sel = 0;
+      res.replaceChildren(...(hits.length ? hits.map((r, i) => {
+        const b = h('button', 'sf-hit' + (i === 0 ? ' is-on' : '')), s = h('span', 'tier', r.tier);
+        s.style.setProperty('--tc', TIER_COLOR[r.tier] || 'var(--cds-chart-muted)'); b.type = 'button';
+        b.append(h('b', '', r.name), h('span', 'sf-hid', r.id + ' · ' + r.cohort_label), s);
+        b.addEventListener('mousedown', (ev) => { ev.preventDefault(); pick(r); });
+        return b;
+      }) : [h('p', 'sf-none', 'No student matches. ' + (FR.length ? 'Try a name, an ID like L-1003, or an email.' : ''))]));
+      if (all.length > 8) res.append(h('p', 'sf-none', (all.length - 8) + ' more. Keep typing to narrow it.'));
+      res.hidden = false;
+    };
+    const mark2 = () => res.querySelectorAll('.sf-hit').forEach((b, i) => b.classList.toggle('is-on', i === sel));
+    const pick = (r) => { inp.value = ''; res.hidden = true; openFile(r.id); };
+    inp.addEventListener('input', show);
+    inp.addEventListener('focus', show);
+    inp.addEventListener('blur', () => { setTimeout(() => { res.hidden = true; }, 120); });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && hits.length) { sel = (sel + 1) % hits.length; mark2(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp' && hits.length) { sel = (sel + hits.length - 1) % hits.length; mark2(); e.preventDefault(); }
+      else if (e.key === 'Enter' && hits[sel]) { pick(hits[sel]); }
+      else if (e.key === 'Escape') { res.hidden = true; inp.blur(); }
+    });
+    box.append(inp, res);
+    el.replaceChildren(box);
+  });
+
   /* ---------------- review-outreach dialog ---------------- */
   let RV = null;
   function buildReview() {
@@ -1014,6 +1199,8 @@
       a.target = '_blank'; a.rel = 'noopener';
       document.body.append(a); a.click(); a.remove();
       SENT[RV.row.id] = { at: new Date().toISOString(), to: addr };
+      logAdd(RV.row.id, { t: new Date().toISOString(), ch: 'Email', dir: 'Out', subject: subj.value, body: body.value, outcome: 'Approved and sent', by: staffName() || 'You', sample: 0, to: addr });
+      if (SF.back && !SF.back.hidden && SF.id === RV.row.id) renderFile();
       if (RV.opener) { RV.opener.textContent = 'Sent ✓ · Review again'; RV.opener.classList.add('is-sent'); }
       close();
       toast('Approved for ' + RV.row.name + '. Your email app should open with the message ready.');
@@ -1116,8 +1303,10 @@
     tb.replaceChildren(...rows.map((r) => {
       const tr = h('tr');
       tr.setAttribute('data-key', r.id);
-      const who = h('td', 'txt b', r.name);
-      who.append(h('div', 'jr-id', r.id));
+      const who = h('td', 'txt b'), nm = h('button', 'sf-link', r.name);
+      nm.type = 'button'; nm.title = 'Open student file';
+      nm.addEventListener('click', (ev) => { ev.stopPropagation(); openFile(r.id); });
+      who.append(nm, h('div', 'jr-id', r.id));
       tr.append(who);
       const reg = h('td', 'jc jc-reg', '✓');
       reg.title = 'Registered';
