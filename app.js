@@ -1021,7 +1021,7 @@
 
   /* ---------------- senior leader questions ---------------- */
   const QA_KEY = 'scc_leader_questions';
-  const HEAD_CX = { title: 'Head of CX', email: 'head.of.cx@example.com', cc: 'mario@grupoquinteros.com' }; /* sample address: set the real Head of CX address here */
+  const HEAD_CX = { title: 'Head of CX', email: 'mario@uncommonwaters.ai', cc: 'mario@grupoquinteros.com' }; 
   const qaLoad = () => { try { return JSON.parse(localStorage.getItem(QA_KEY) || '[]'); } catch (e) { return []; } };
   const qaSave = (a) => { try { localStorage.setItem(QA_KEY, JSON.stringify(a.slice(0, 20))); } catch (e) { /* storage unavailable */ } };
   dash.draw('lead_qa', (el) => {
